@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TanglishSentiment — Tamil-English Sentiment</title>
+<style>
+ body{font-family:system-ui,sans-serif;margin:0;background:#111827;color:#f3f4f6}
+ main{max-width:760px;margin:auto;padding:24px}
+ .sub{color:#9ca3af}
+ textarea{width:100%;height:110px;box-sizing:border-box;background:#1f2937;color:#f3f4f6;
+  border:1px solid #374151;border-radius:10px;padding:12px;font-size:17px}
+ button{background:#f59e0b;color:#451a03;border:0;border-radius:8px;padding:12px 22px;
+  font-weight:700;cursor:pointer;margin:14px 6px 14px 0}
+ .chip{display:inline-block;background:#1f2937;border:1px solid #374151;border-radius:999px;
+  padding:5px 12px;margin:4px;cursor:pointer;font-size:14px}
+ .card{background:#1f2937;border:1px solid #374151;border-radius:12px;padding:18px;margin-top:14px}
+ .label{font-size:38px;font-weight:800}
+ .positive{color:#34d399}.negative{color:#f87171}.neutral{color:#9ca3af}
+ table{border-collapse:collapse}td,th{padding:5px 14px 5px 0;text-align:left}
+</style></head><body><main>
+<h1>🗣️ TanglishSentiment</h1>
+<p class="sub">Sentiment for Tamil written in English letters (Tanglish) + English. Try: <i>padam semma nalla iruku</i></p>
+<textarea id="text" placeholder="Type Tanglish text… e.g. intha app romba nalla iruku, super!"></textarea>
+<br><button onclick="classify()">Classify</button>
+<div id="samples"></div>
+<div id="out"></div>
+<script>
+async function classify(){
+  const out=document.getElementById('out');
+  const r=await fetch('/api/classify',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({text:document.getElementById('text').value})});
+  const d=await r.json();
+  if(!r.ok){out.innerHTML='<div class="card">⚠️ '+d.error+'</div>';return;}
+  const rows=d.contributions.map(c=>`<tr><td>${c.token}</td><td>${c.applied>0?'+':''}${c.applied}</td><td>${c.note}</td></tr>`).join('');
+  out.innerHTML=`<div class="card"><div class="label ${d.label}">${d.label.toUpperCase()}</div>
+   score ${d.score} · normalized ${d.normalized_score} · confidence ${d.confidence}
+   ${rows?`<h3>Why?</h3><table><tr><th>Token</th><th>Score</th><th>Rule</th></tr>${rows}</table>`:''}</div>`;
+}
+fetch('/api/samples').then(r=>r.json()).then(d=>{
+  document.getElementById('samples').innerHTML=d.samples.slice(0,6).map(s=>
+   `<span class="chip" onclick="document.getElementById('text').value=this.textContent;classify()">${s.text}</span>`).join('');
+});
+</script></main></body></html>
